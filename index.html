@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2238">
+<title>Gate Kontainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M4 3h16"/></symbol>
+  <symbol id="i-hist" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+</svg>
+
+<!-- LOGIN: tiket gerbang -->
+<main id="screen-login" class="login">
+  <section class="ticket">
+    <header class="ticket__head"><h1>Gate Kontainer</h1><p>Pos gerbang depo</p></header>
+    <form id="form-login" novalidate>
+      <p id="cfg-warning" class="alert" hidden>URL API belum diisi. Buka <code>js/config.js</code> dan tempel URL Web App.</p>
+      <div class="field"><label for="l-user">Username petugas</label><input id="l-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false"><p class="field__error" data-error-for="username"></p></div>
+      <div class="field"><label for="l-pass">Password</label><input id="l-pass" name="password" type="password" autocomplete="current-password"><p class="field__error" data-error-for="password"></p></div>
+      <p id="login-error" class="form-error" role="alert"></p>
+      <button class="btn btn--primary btn--block" type="submit">Masuk ke gerbang</button>
+    </form>
+  </section>
+</main>
+
+<div id="screen-app" hidden>
+  <header class="top">
+    <strong class="wordmark">Gate Kontainer</strong>
+    <button id="btn-logout" class="btn btn--bar" type="button"><span id="who"></span><svg class="ic"><use href="#i-logout"/></svg><span class="sr">Keluar</span></button>
+  </header>
+
+  <nav class="nav" aria-label="Menu utama">
+    <a href="#/dashboard" data-nav="dashboard"><svg class="ic"><use href="#i-home"/></svg>Depo</a>
+    <a href="#/masuk" data-nav="masuk"><svg class="ic"><use href="#i-in"/></svg>Masuk</a>
+    <a href="#/keluar" data-nav="keluar"><svg class="ic"><use href="#i-out"/></svg>Keluar</a>
+    <a href="#/history" data-nav="history"><svg class="ic"><use href="#i-hist"/></svg>Riwayat</a>
+  </nav>
+
+  <main class="main">
+    <!-- Dashboard -->
+    <section class="view" data-view="dashboard" hidden>
+      <div class="yard">
+        <h2>Halo, <span id="dash-name"></span></h2>
+        <p class="muted" id="dash-date"></p>
+        <div class="slots" id="slots" role="img" aria-label="Denah slot depo"></div>
+        <p class="yard__cap"><strong id="st-in">-</strong> kontainer di dalam depo, dari <span id="cap"></span> slot<span class="yard__key"><i></i>masuk hari ini</span></p>
+      </div>
+      <dl class="figures">
+        <div><dt>Total masuk</dt><dd id="st-total">-</dd></div>
+        <div><dt>Sudah keluar</dt><dd id="st-out">-</dd></div>
+        <div><dt>Masuk hari ini</dt><dd id="st-tin">0</dd></div>
+        <div><dt>Keluar hari ini</dt><dd id="st-tout">0</dd></div>
+      </dl>
+      <section class="chart" aria-labelledby="ch-title">
+        <div class="chart__head"><h3 id="ch-title">Masuk dan keluar, 7 hari terakhir</h3>
+          <span class="chart__key"><span><i class="k-in"></i>Masuk</span><span><i class="k-out"></i>Keluar</span></span></div>
+        <div id="chart" class="bars" role="img" aria-label="Grafik sedang dimuat"></div>
+      </section>
+      <h3>Aktivitas terbaru</h3>
+      <ul id="recent" class="log"></ul>
+    </section>
+
+    <!-- Masuk -->
+    <section class="view view--form" data-view="masuk" hidden>
+      <h2>Kontainer masuk</h2>
+      <p class="muted">Isi data dari surat jalan, lalu foto kontainer dan segelnya.</p>
+      <form id="form-masuk" novalidate>
+        <fieldset><legend>Kontainer</legend>
+          <div class="field field--wide"><label for="m-no">Nomor kontainer</label><input id="m-no" name="noKontainer" class="plate" maxlength="14" autocapitalize="characters" autocomplete="off" placeholder="MSKU1234567"><p class="hint" id="m-no-hint">4 huruf + 7 angka</p><p class="field__error" data-error-for="noKontainer"></p></div>
+          <div class="field"><label for="m-uk">Ukuran</label><select id="m-uk" name="ukuran"><option value="">Pilih ukuran</option><option>20 ft</option><option>40 ft</option><option>40 ft HC</option></select><p class="field__error" data-error-for="ukuran"></p></div>
+          <div class="field"><label for="m-seg">Nomor segel</label><input id="m-seg" name="segel" maxlength="20" autocapitalize="characters" autocomplete="off"><p class="field__error" data-error-for="segel"></p></div>
+        </fieldset>
+        <fieldset><legend>Truk dan sopir</legend>
+          <div class="field"><label for="m-plat">Plat truk</label><input id="m-plat" name="plat" maxlength="12" autocapitalize="characters" placeholder="DA 1234 AB"><p class="field__error" data-error-for="plat"></p></div>
+          <div class="field"><label for="m-sopir">Nama sopir</label><input id="m-sopir" name="sopir" maxlength="60" autocomplete="off"><p class="field__error" data-error-for="sopir"></p></div>
+        </fieldset>
+        <fieldset><legend>Muatan</legend>
+          <div class="field"><label for="m-asal">Asal kiriman</label><input id="m-asal" name="asal" maxlength="80"><p class="field__error" data-error-for="asal"></p></div>
+          <div class="field"><label for="m-brg">Jenis barang</label><input id="m-brg" name="barang" maxlength="80"><p class="field__error" data-error-for="barang"></p></div>
+        </fieldset>
+        <fieldset><legend>Foto bukti</legend><div class="field field--wide"><div data-photo></div></div></fieldset>
+        <button class="btn btn--primary btn--block" type="submit">Simpan kontainer masuk</button>
+      </form>
+    </section>
+
+    <!-- Keluar -->
+    <section class="view view--form" data-view="keluar" hidden>
+      <h2>Kontainer keluar</h2>
+      <p class="muted">Pilih kontainer yang akan dibawa keluar depo.</p>
+      <div id="keluar-empty" class="empty" hidden>Depo kosong. Tidak ada kontainer untuk dikeluarkan. <a href="#/masuk">Catat kontainer masuk</a></div>
+      <form id="form-keluar" novalidate>
+        <fieldset><legend>Kontainer di dalam depo</legend>
+          <div class="field field--wide"><input type="hidden" name="idMasuk"><div id="k-list" class="pick" role="radiogroup" aria-label="Kontainer di dalam depo"></div><p class="field__error" data-error-for="idMasuk"></p>
+          <dl id="k-detail" class="detail" hidden></dl></div>
+        </fieldset>
+        <fieldset><legend>Truk penjemput</legend>
+          <div class="field"><label for="k-plat">Plat truk</label><input id="k-plat" name="plat" maxlength="12" autocapitalize="characters" placeholder="DA 1234 AB"><p class="field__error" data-error-for="plat"></p></div>
+          <div class="field"><label for="k-sopir">Nama sopir</label><input id="k-sopir" name="sopir" maxlength="60" autocomplete="off"><p class="field__error" data-error-for="sopir"></p></div>
+          <div class="field"><label for="k-tuj">Tujuan</label><input id="k-tuj" name="tujuan" maxlength="80"><p class="field__error" data-error-for="tujuan"></p></div>
+          <div class="field"><label for="k-seg">Nomor segel keluar</label><input id="k-seg" name="segel" maxlength="20" autocapitalize="characters" autocomplete="off"><p class="field__error" data-error-for="segel"></p></div>
+        </fieldset>
+        <fieldset><legend>Foto bukti</legend><div class="field field--wide"><div data-photo></div></div></fieldset>
+        <button class="btn btn--primary btn--block" type="submit">Simpan kontainer keluar</button>
+      </form>
+    </section>
+
+    <!-- Riwayat -->
+    <section class="view" data-view="history" hidden>
+      <h2>Riwayat transaksi</h2>
+      <div class="filters">
+        <input id="h-q" type="search" placeholder="Cari nomor kontainer, plat, sopir" aria-label="Cari transaksi">
+        <div class="seg" role="group" aria-label="Jenis transaksi"><button type="button" data-t="" aria-pressed="true">Semua</button><button type="button" data-t="MASUK" aria-pressed="false">Masuk</button><button type="button" data-t="KELUAR" aria-pressed="false">Keluar</button></div>
+      </div>
+      <p id="h-count" class="muted"></p>
+      <table class="tbl"><thead><tr><th>Waktu</th><th>Transaksi</th><th>Kontainer</th><th>Jenis barang</th><th>Truk dan sopir</th><th>Asal atau tujuan</th><th>Segel</th><th>Status</th><th>Foto</th></tr></thead><tbody id="h-body"></tbody></table>
+    </section>
+  </main>
+</div>
+
+<template id="tpl-photo">
+  <div class="photo">
+    <div class="photo__prev" hidden><img alt="Pratinjau foto"><button type="button" class="photo__rm" aria-label="Hapus foto"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="photo__act">
+      <button type="button" class="btn btn--ghost" data-cam><svg class="ic"><use href="#i-cam"/></svg>Ambil foto</button>
+      <button type="button" class="btn btn--ghost" data-gal><svg class="ic"><use href="#i-img"/></svg>Dari galeri</button>
+    </div>
+    <input type="file" accept="image/*" capture="environment" hidden data-in-cam>
+    <input type="file" accept="image/*" hidden data-in-gal>
+    <p class="field__error" data-photo-error></p>
+  </div>
+</template>
+
+<dialog id="dlg-detail" aria-labelledby="dd-title">
+  <div class="dd__head"><h2 id="dd-title" class="mono"></h2><button type="button" class="btn btn--ghost" id="dd-close">Tutup</button></div>
+  <div id="dd-view"><dl id="dd-list" class="detail"></dl><p class="hint" id="dd-note" hidden>Data keluar hanya bisa dilihat. Perubahan dilakukan pada data masuk.</p><button type="button" class="btn btn--primary btn--block" id="dd-edit">Ubah data</button></div>
+  <form id="form-edit-masuk" novalidate hidden>
+    <p class="hint">Nomor kontainer dan status tidak bisa diubah.</p>
+    <fieldset>
+      <div class="field"><label for="em-uk">Ukuran</label><select id="em-uk" name="ukuran"><option value="">Pilih ukuran</option><option>20 ft</option><option>40 ft</option><option>40 ft HC</option></select><p class="field__error" data-error-for="ukuran"></p></div>
+      <div class="field"><label for="em-seg">Nomor segel</label><input id="em-seg" name="segel" maxlength="20" autocapitalize="characters" autocomplete="off"><p class="field__error" data-error-for="segel"></p></div>
+      <div class="field"><label for="em-plat">Plat truk</label><input id="em-plat" name="plat" maxlength="12" autocapitalize="characters"><p class="field__error" data-error-for="plat"></p></div>
+      <div class="field"><label for="em-sopir">Nama sopir</label><input id="em-sopir" name="sopir" maxlength="60" autocomplete="off"><p class="field__error" data-error-for="sopir"></p></div>
+      <div class="field"><label for="em-asal">Asal kiriman</label><input id="em-asal" name="asal" maxlength="80"><p class="field__error" data-error-for="asal"></p></div>
+      <div class="field"><label for="em-brg">Jenis barang</label><input id="em-brg" name="barang" maxlength="80"><p class="field__error" data-error-for="barang"></p></div>
+    </fieldset>
+    <fieldset><legend>Ganti foto (opsional)</legend><div class="field field--wide"><div data-photo></div></div></fieldset>
+    <div class="dd__act"><button type="button" class="btn btn--ghost" data-cancel>Batal</button><button class="btn btn--primary" type="submit">Simpan perubahan</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg"><form method="dialog"><button class="btn btn--ghost" aria-label="Tutup">Tutup</button></form><img id="dlg-img" alt="Foto bukti"><a id="dlg-link" target="_blank" rel="noopener">Buka di Google Drive</a></dialog>
+<div id="toasts" aria-live="polite" popover="manual"></div>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
+  
